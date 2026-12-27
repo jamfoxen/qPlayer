@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=qPlayer
+Comment=Play, trim, compress & convert video and audio
+Icon=dev.qcut.QuickCut
+Exec=qcut %f
+MimeType=video/mp4;video/x-matroska;video/webm;video/quicktime;video/x-msvideo;audio/mpeg;audio/flac;audio/x-wav;audio/ogg;audio/mp4;audio/aac;audio/opus;
+Categories=AudioVideo;Video;
+StartupWMClass=dev.qcut.QuickCut

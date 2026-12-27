@@ -1,0 +1,71 @@
+# Build and install: see "Flatpak" in README.md
+id: dev.qcut.QuickCut
+branch: stable
+runtime: org.kde.Platform
+runtime-version: '6.11'
+sdk: org.kde.Sdk
+base: io.qt.PySide.BaseApp
+base-version: '6.11'
+command: qcut
+finish-args:
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --socket=pulseaudio
+  - --device=dri
+  # exports are saved next to the file they came from
+  - --filesystem=host
+  # keep the screen on during playback, and "Show" after an export
+  - --talk-name=org.freedesktop.ScreenSaver
+  - --talk-name=org.freedesktop.FileManager1
+build-options:
+  env:
+    # qPlayer has no web views
+    BASEAPP_REMOVE_WEBENGINE: "1"
+cleanup-commands:
+  - /app/cleanup-BaseApp.sh
+modules:
+  - name: pygobject
+    buildsystem: meson
+    config-opts:
+      - -Dpycairo=disabled
+      - -Dtests=false
+    sources:
+      - type: archive
+        url: https://files.pythonhosted.org/packages/1b/88/24aad4769bf866b5c408963912bfe79ddc9455c99c6489eb7ee2c17380bf/pygobject-3.58.2.tar.gz
+        sha256: 8247a76cf09b259e604d2d57320aecd5f4e904c20ce85604030f8678e3ea49e9
+
+  # the runtime's GStreamer lacks the Qt 6 video sink; keep this at the runtime's GStreamer version
+  - name: gst-qml6
+    buildsystem: meson
+    config-opts:
+      - -Dauto_features=disabled
+      - -Dqt6=enabled
+      - -Dqt-wayland=enabled
+      - -Dqt-x11=enabled
+      - -Dqt-egl=enabled
+    sources:
+      - type: archive
+        url: https://gstreamer.freedesktop.org/src/gst-plugins-good/gst-plugins-good-1.26.11.tar.xz
+        sha256: 001deb0876d5d743cd3448abf74a27adec3fd850012fcb1b00994861bd6c1145
+
+  - name: qplayer
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 qcut.py /app/share/qplayer/qcut.py
+      - install -Dm644 -t /app/share/qplayer qplayer.qml qplayer.svg
+      - mkdir -p /app/bin && ln -s ../share/qplayer/qcut.py /app/bin/qcut
+      - install -Dm644 qplayer.svg /app/share/icons/hicolor/scalable/apps/dev.qcut.QuickCut.svg
+      - install -Dm644 -t /app/share/applications dev.qcut.QuickCut.desktop
+      - install -Dm644 -t /app/share/metainfo dev.qcut.QuickCut.metainfo.xml
+    sources:
+      - type: file
+        path: ../qcut.py
+      - type: file
+        path: ../qplayer.qml
+      - type: file
+        path: ../qplayer.svg
+      - type: file
+        path: dev.qcut.QuickCut.desktop
+      - type: file
+        path: dev.qcut.QuickCut.metainfo.xml

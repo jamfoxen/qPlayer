@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>dev.qcut.QuickCut</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <name>qPlayer</name>
+  <summary>Play, trim, compress and convert video and audio</summary>
+  <developer id="io.github.jamfoxen">
+    <name>jamfoxen</name>
+  </developer>
+  <description>
+    <p>qPlayer is a video and audio player with a quick editor built in. The controls float over the picture and fade away while you watch.</p>
+    <ul>
+      <li>Play several audio tracks at once, switch subtitles, and set the speed from 0.25× to 3×</li>
+      <li>Trim a clip on its waveform</li>
+      <li>Export without re-encoding, at a chosen quality, or to a target file size</li>
+    </ul>
+  </description>
+  <url type="homepage">https://github.com/jamfoxen/qPlayer</url>
+  <url type="bugtracker">https://github.com/jamfoxen/qPlayer/issues</url>
+  <url type="vcs-browser">https://github.com/jamfoxen/qPlayer</url>
+  <launchable type="desktop-id">dev.qcut.QuickCut.desktop</launchable>
+  <provides>
+    <binary>qcut</binary>
+  </provides>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="0.1.0" date="2026-12-27"/>
+  </releases>
+</component>
