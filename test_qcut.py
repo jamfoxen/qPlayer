@@ -30,6 +30,22 @@ def test_export_uses_selected_audio_tracks():
             assert (max(qcut.compute_peaks(dst, 1)) > 0) == loud
 
 
+def test_neighbours_follow_the_folder():
+    with tempfile.TemporaryDirectory() as d:
+        for name in ("clip 10.mp4", "Clip 2.MKV", "clip 1.mp4", "notes.txt", ".clip 3.mp4"):
+            open(os.path.join(d, name), "w").close()
+        os.mkdir(os.path.join(d, "clip 4.mp4"))
+
+        def names(name):
+            return [os.path.basename(p) for p in qcut.neighbours(os.path.join(d, name))]
+        assert names("clip 1.mp4") == ["", "Clip 2.MKV"]
+        assert names("Clip 2.MKV") == ["clip 1.mp4", "clip 10.mp4"]
+        assert names("clip 10.mp4") == ["Clip 2.MKV", ""]
+        assert names("clip 5 deleted.mp4") == ["Clip 2.MKV", "clip 10.mp4"]
+    assert qcut.neighbours(os.path.join(d, "gone.mp4")) == ("", "")
+
+
 if __name__ == "__main__":
+    test_neighbours_follow_the_folder()
     test_export_uses_selected_audio_tracks()
     print("ok")

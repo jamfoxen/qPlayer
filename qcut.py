@@ -4,6 +4,7 @@
 import ctypes
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -34,6 +35,7 @@ MODES = ["Fast trim (no re-encode)", "Quality", "Target size"]
 QUALITY_NAMES = ["High", "Balanced", "Small", "Tiny"]
 RESOLUTIONS = [("Original", None), ("1080p", 1080), ("720p", 720), ("480p", 480)]
 AUDIO_KBPS = 128  # audio track bitrate inside video exports
+VIDEO_EXTS = "mp4 mkv webm mov avi m4v ts mts m2ts mpg mpeg wmv flv ogv 3gp gif".split()
 
 # kind: video | gif | audio.  quals: per QUALITY_NAMES (crf for video, kbps for audio).
 FORMATS = [
@@ -113,6 +115,24 @@ def probe(path):
         **audio_info(a or {}),
         "size": int(fmt.get("size") or os.path.getsize(path)),
     }
+
+
+def neighbours(path):
+    """The videos before and after path in its folder, by name (clip 2 before clip 10); "" if none."""
+    def order(name):
+        return [int(p) if p.isdecimal() else p for p in re.split(r"(\d+)", name.casefold())], name
+    folder, name = os.path.split(path)
+    try:
+        with os.scandir(folder) as entries:
+            names = [e.name for e in entries if not e.name.startswith(".") and e.is_file()
+                     and e.name.rpartition(".")[2].lower() in VIDEO_EXTS]
+    except OSError:
+        return "", ""
+    # compared by name, not looked up, so it still works if path was deleted or renamed
+    here = order(name)
+    before = max((n for n in names if order(n) < here), key=order, default="")
+    after = min((n for n in names if order(n) > here), key=order, default="")
+    return tuple(n and os.path.join(folder, n) for n in (before, after))
 
 
 def fmt_time(sec):
@@ -480,6 +500,7 @@ class Backend(QObject):
         self.player = None
         self.info = None
         self.src = ""
+        self.at = ""  # place in the folder: src, or a later file that would not open
         self.duration = 0.0
         self.t_in = self.t_out = 0.0
         self._position = 0.0
@@ -506,8 +527,8 @@ class Backend(QObject):
     def chooseFile(self):
         path, _ = QFileDialog.getOpenFileName(
             None, "Open video or audio", os.path.dirname(self.src),
-            "Video and audio (*.mp4 *.mkv *.webm *.mov *.avi *.m4v *.ts *.mpg *.mpeg *.wmv *.flv"
-            " *.ogv *.3gp *.gif *.mp3 *.m4a *.aac *.opus *.ogg *.oga *.flac *.wav *.wma);;All files (*)")
+            "Video and audio (" + " ".join("*." + e for e in VIDEO_EXTS) +
+            " *.mp3 *.m4a *.aac *.opus *.ogg *.oga *.flac *.wav *.wma);;All files (*)")
         if path:
             self.open(path)
 
@@ -515,12 +536,23 @@ class Backend(QObject):
     def openUrl(self, url):
         self.open(url.toLocalFile())
 
+    @Slot(int)
+    def step(self, d):
+        """Open the previous (-1) or next (1) video in the folder."""
+        # not while editing: it would throw away the trim
+        if self.info and self.info["has_video"] and not self._editing:
+            path = neighbours(self.at)[d > 0]
+            if path:
+                self.open(path)
+
     def open(self, path):
+        self.at = path
         try:
             info = probe(path)
             player = Player(path, len(info["audio_names"]), self.video_item)
         except (OSError, ValueError, RuntimeError, subprocess.CalledProcessError) as e:
             detail = (getattr(e, "stderr", None) or str(e)).strip()
+            self.fileChanged.emit()
             self.problem.emit("Can't open file", f"{path}\n\n{detail}")
             return
         self.close_player()
@@ -583,14 +615,16 @@ class Backend(QObject):
     def file(self):
         if not self.info:
             return {"open": False, "name": "", "detail": "", "duration": 0, "isVideo": False,
-                    "hasAudio": False, "audio": [], "subtitles": [], "formats": []}
+                    "hasAudio": False, "audio": [], "subtitles": [], "formats": [],
+                    "previous": False, "next": False}
         i = self.info
         if i["has_video"]:
             detail = f"{i['width']}×{i['height']}"
         else:
             ch = {1: "mono", 2: "stereo"}.get(i["channels"], f"{i['channels']} ch")
             detail = f"{i['acodec'].upper()} · {i['sample_rate'] / 1000:g} kHz {ch}"
-        return {"open": True, "name": os.path.basename(self.src),
+        before, after = neighbours(self.at) if i["has_video"] else ("", "")
+        return {"open": True, "previous": bool(before), "next": bool(after), "name": os.path.basename(self.src),
                 "detail": f"{detail} · {fmt_time(self.duration)} · {fmt_size(i['size'])}",
                 "width": i["width"], "height": i["height"],
                 "duration": self.duration, "isVideo": i["has_video"], "hasAudio": i["has_audio"],

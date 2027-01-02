@@ -39,7 +39,7 @@ Window {
     readonly property size picture: { const k = Math.min(width / (file.width || width), height / (file.height || height)); return Qt.size((file.width || width) * k, (file.height || height) * k) }
     onCoveredChanged: backend.liftSubtitles(covered)
     onActiveFocusItemChanged: wake()
-    Timer { id: idle; interval: 2500; onTriggered: if (win.canHide && !barHover.hovered && !topHover.hovered) win.shown = false; else if (win.canHide) restart() }
+    Timer { id: idle; interval: 2500; onTriggered: if (win.canHide && !barHover.hovered && !topHover.hovered && !back.hovered && !forth.hovered) win.shown = false; else if (win.canHide) restart() }
 
     // ---- building blocks
     component Icon: Image {
@@ -102,6 +102,22 @@ Window {
                     NumberAnimation { target: glyph; property: "opacity"; from: 0; to: 1; duration: 140 } } }
             Text { visible: b.text !== ""; text: b.text; color: win.ink; font.pixelSize: b.size < 40 ? 14 : 15; anchors.verticalCenter: parent.verticalCenter
                 elide: Text.ElideRight; width: Math.min(implicitWidth, 150) } } }
+    }
+
+    // At the window's side: the previous or next video in the folder
+    component Turn: Item {
+        property alias able: turn.enabled
+        property alias hovered: over.hovered
+        property alias tip: turn.tip
+        property alias shape: turn.shape
+        signal clicked()
+        width: 52; height: 52; y: (win.height - height) / 2
+        opacity: 1 - win.editT
+        visible: opacity > 0 && (win.file.previous || win.file.next)
+        HoverHandler { id: over }
+        MouseArea { anchors.fill: parent }  // a click on a dimmed arrow is not a click on the video
+        Glass { anchors.fill: parent }
+        Btn { id: turn; anchors.centerIn: parent; onClicked: parent.clicked() }
     }
 
     component Bar: Slider {
@@ -375,6 +391,9 @@ Window {
             else if (e.key === Qt.Key_E) backend.toggleEditing()
             else if (e.key === Qt.Key_A) backend.nextAudio()
             else if (e.key === Qt.Key_S) backend.nextSubtitle()
+            // one video per press: opening dozens while the key is held would stall playback
+            else if (e.key === Qt.Key_PageUp) { if (!e.isAutoRepeat) backend.step(-1) }
+            else if (e.key === Qt.Key_PageDown) { if (!e.isAutoRepeat) backend.step(1) }
             else if (e.key === Qt.Key_Left) backend.seek(backend.position - step)
             else if (e.key === Qt.Key_Right) backend.seek(backend.position + step)
             else if (e.key === Qt.Key_Home) backend.seek(ed ? backend.tIn : 0)
@@ -425,6 +444,9 @@ Window {
                         onClicked: if (win.visibility === Window.Windowed) win.showMaximized(); else win.showNormal() }
                     Btn { size: 32; tip: "Close"; shape: "<path d='M7 7l10 10'/><path d='M17 7L7 17'/>"; onClicked: win.close() } }
             }
+
+            Turn { id: back; objectName: "back"; x: 16; able: win.file.previous; tip: "Previous video (Page Up)"; shape: "<path d='M15 5l-7 7 7 7'/>"; onClicked: backend.step(-1) }
+            Turn { id: forth; objectName: "forth"; x: win.width - width - 16; able: win.file.next; tip: "Next video (Page Down)"; shape: "<path d='M9 5l7 7-7 7'/>"; onClicked: backend.step(1) }
 
             // ---- export settings
             Item {

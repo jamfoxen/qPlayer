@@ -11,6 +11,7 @@ A video and audio player for Linux with a quick editor built in. The controls fl
 - Plays several audio tracks at the same time, such as game sound and microphone
 - Subtitles built into the file
 - Any speed from 0.25× to 3×
+- Arrows at the sides of the window for the previous and next video in the same folder, in name order
 - Audio files, shown as a waveform
 
 **Editing**
@@ -79,6 +80,7 @@ You can also drop a file onto the window. Drag the picture to move the window, c
 | --- | --- |
 | `Space` | Play or pause |
 | `←` `→` | Back or forward 1 second (with `Shift`, 1/30 of a second) |
+| `Page Up` `Page Down` | Previous or next video in the folder (not while editing) |
 | `↑` `↓` | Volume |
 | `M` | Mute |
 | `[` `]` | Slower or faster |
@@ -111,7 +113,7 @@ While editing:
 | `qplayer.qml` | The window |
 | `flatpak/` | Flatpak manifest, app menu entry and store details |
 
-Run it from this folder with `python3 qcut.py video.mkv`. The test covers export and audio tracks: `python3 test_qcut.py`.
+Run it from this folder with `python3 qcut.py video.mkv`. The tests cover export, audio tracks and the order of videos in a folder: `python3 test_qcut.py`.
 
 To build the Flatpak yourself (about 1.6 GB of build tools):
 
